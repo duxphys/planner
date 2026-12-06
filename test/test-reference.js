@@ -210,7 +210,40 @@ console.log('--- read from the endpoint, kept, and shown offline ---');
     const gap = Object.assign({}, S2, {calendar: Object.assign({}, S2.calendar, {first: '2027-01-25', cycle: 3})});
     console.log('a later first day leaves a gap, said:', D.run('applyReference(' + JSON.stringify(gap) + ')') === true &&
       JSON.parse(D.run('JSON.stringify(DAYS.map(x => x.d).find(d => d.iso === "2027-01-20"))')).off === 'Not in the Build Calendar' &&
-      /5 school day\(s\) before/.test(D.run('refNote')) && D.run('DAYS.map(x => x.d).find(d => d.iso === "2027-01-25").cycle') === 3);
+      // 19-22 Jan; MLK Day is named in the calendar, so from v53 it is not counted as missing
+      /4 school day\(s\) before/.test(D.run('refNote')) && D.run('DAYS.map(x => x.d).find(d => d.iso === "2027-01-25").cycle') === 3);
+
+    console.log('');
+    console.log('--- midyears: the week before the first school day, named (v53) ---');
+    // Tyler's Build Calendar of 5 Dec: first 1/25, Day 6, to 6/7; MLK Day and midyears 19-22 Jan
+    const MID = Object.assign({}, S2, {calendar: {first: '2027-01-25', cycle: 6, last: '2027-06-07', exceptions: [
+      {iso: '2027-01-18', kind: 'off', label: 'MLK Day'},
+      ...['19', '20', '21', '22'].map(d => ({iso: '2027-01-' + d, kind: 'exam', label: 'Midyear exams'})),
+      ...['15', '16', '17', '18', '19'].map(d => ({iso: '2027-02-' + d, kind: 'off', label: 'February break'})),
+      {iso: '2027-06-04', kind: 'exam', label: ''}, {iso: '2027-06-04', kind: 'note', label: 'Review day'}]}});
+    const M = app();
+    console.log('applied                            :', M.run('applyReference(' + JSON.stringify(MID) + ')') === true);
+    const md = iso => JSON.parse(M.run('JSON.stringify(DAYS.map(x => x.d).find(d => d.iso === "' + iso + '") || null)'));
+    console.log('no note about missing days         :', M.run('refNote') === '', JSON.stringify(M.run('refNote')));
+    console.log('the exam days are named, no classes:', ['19', '20', '21', '22'].every(d => md('2027-01-' + d).off === 'Midyear exams' &&
+      md('2027-01-' + d).blocks.length === 0 && md('2027-01-' + d).cycle === null));
+    console.log('MLK Day too                        :', md('2027-01-18').off === 'MLK Day');
+    console.log('and the exam week is kept          :', M.run('WEEKS.some(w => w.mon === "2027-01-18")'));
+    console.log('a week of No school is still left out:', !M.run('WEEKS.some(w => w.mon === "2027-02-15")'));
+    console.log('the rotation starts where it says  :', md('2027-01-25').cycle === 6 && md('2027-02-22').cycle === 7);
+    console.log('an Exams day in range uses no cycle day:', md('2027-06-04').off === 'Exams' && md('2027-06-04').note === 'Review day' &&
+      md('2027-06-03').cycle === 3 && md('2027-06-07').cycle === 4);
+    const bare = Object.assign({}, MID, {calendar: Object.assign({}, MID.calendar, {exceptions: []})});
+    M.run('applyReference(' + JSON.stringify(bare) + ')');
+    console.log('unnamed, the gap is still said     :', /5 school day\(s\) before/.test(M.run('refNote')));
+    {
+      const r = server({Courses: sheet(COURSES), 'Build Calendar': sheet(CAL('1/25/2027', 6, '6/7/2027', [
+        ['', '1/19/2027', 'Exams', 'Midyear exams'], ['', '1/20/2027', 'exam', '']]))});
+      const e = (r.calendar || {}).exceptions || [];
+      console.log('the tab takes Exams as a type      :', r.problems.length === 0 && e.length === 2 && e.every(x => x.kind === 'exam') &&
+        e[0].label === 'Midyear exams');
+    }
+
     const G = app();
     G.run('editingKey = () => "2026-09-02|P1|cw"');
     console.log('never under an open cell           :', G.run('applyReference(' + JSON.stringify(S2) + ')') === false && G.run('WEEKS.length') === n);
