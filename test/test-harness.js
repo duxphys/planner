@@ -442,8 +442,43 @@ const CASES = [
   {
     what: "a vacation week is left out",
     file: "sync.js",
-    from: "if (days.every(x => x.off && x.off !== 'Not in the Build Calendar')) continue;",
+    from: "if (shut === 5) continue;",
     to:   "void 0;",
+    test: "test-reference.js"
+  },
+  {
+    what: "an Exams week is kept",
+    file: "sync.js",
+    from: "if (off && off.kind === 'off') shut++;",
+    to:   "if (off) shut++;",
+    test: "test-reference.js"
+  },
+  {
+    what: "a named day before the first is not counted missing",
+    file: "sync.js",
+    from: "if (iso < first && !off) gap++;",
+    to:   "if (iso < first) gap++;",
+    test: "test-reference.js"
+  },
+  {
+    what: "a day before the first takes its name",
+    file: "sync.js",
+    from: "const why = named || (iso < first",
+    to:   "const why = (iso < first",
+    test: "test-reference.js"
+  },
+  {
+    what: "an Exams day has no classes",
+    file: "sync.js",
+    from: "off = es.find(e => e.kind === 'off' || e.kind === 'exam');",
+    to:   "off = es.find(e => e.kind === 'off');",
+    test: "test-reference.js"
+  },
+  {
+    what: "the tab takes Exams as a type",
+    file: "apps-script/Sync.gs",
+    from: "/^exams?$/.test(type) ? 'exam' :",
+    to:   "",
     test: "test-reference.js"
   },
   {

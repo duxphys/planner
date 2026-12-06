@@ -21,7 +21,7 @@
 /* Bumped whenever this file changes, and reported by ?check=1. Saving in the
    editor does not change what /exec serves — only deploying does — so there
    has to be a way to see which code is actually live. */
-var VERSION = 'v52 2026-11-22';
+var VERSION = 'v53 2026-12-06';
 
 var REC_TAB = '_Records';
 var MAX_ROWS = 20000;
@@ -1042,9 +1042,10 @@ function refCalendar(problems) {
     // the greyed examples, and the note under the table, are not exceptions
     if (!text || /^e\.g\./i.test(text) || !type) continue;
     var at = REF_CAL + ' row ' + (i + 1), iso = refIso(d);
-    var kind = /^no[\s-]*school$/.test(type) ? 'off' : /^half[\s-]*day$/.test(type) ? 'half' : type === 'note' ? 'note' : '';
+    var kind = /^no[\s-]*school$/.test(type) ? 'off' : /^exams?$/.test(type) ? 'exam' :
+               /^half[\s-]*day$/.test(type) ? 'half' : type === 'note' ? 'note' : '';
     if (!iso) problems.push(at + ': "' + text + '" is not a date like 2/15/2027');
-    else if (!kind) problems.push(at + ': the type is No school, Half day or Note, not "' + type + '"');
+    else if (!kind) problems.push(at + ': the type is No school, Exams, Half day or Note, not "' + type + '"');
     else cal.exceptions.push({iso: iso, kind: kind, label: String(rows[i][lc] || '').trim()});
   }
   if (!cal.first && !cal.last && !cal.exceptions.length) return null;

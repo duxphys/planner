@@ -527,14 +527,20 @@ function referenceWeeks(ref, problems) {
   const weeks = [];
   for (; mon <= cal.last; mon = isoAdd(mon, 7)) {
     const days = [];
+    let shut = 0;
     for (let i = 0; i < 5; i++) {
       const iso = isoAdd(mon, i), t = dateOf(iso);
       const d = WEEKDAY[t.getDay()] + ' ' + MONTHS[t.getMonth()].charAt(0) + MONTHS[t.getMonth()].slice(1).toLowerCase() + ' ' + t.getDate();
-      const es = ex[iso] || [], off = es.find(e => e.kind === 'off');
-      const note = es.filter(e => e.kind !== 'off').map(e => e.label || (e.kind === 'half' ? '½ Day' : ''))
-        .filter(Boolean).join(' · ');
-      const why = iso < first || iso > cal.last ? 'Not in the Build Calendar' : off ? (off.label || 'No school') : '';
-      if (iso < first) gap++;
+      /* An Exams day has no classes and uses no cycle day, like No school,
+         but its week is kept. One before the first school day is named, not
+         counted as missing: midyears, 19-22 Jan (Tyler, 6 Dec). */
+      const es = ex[iso] || [], off = es.find(e => e.kind === 'off' || e.kind === 'exam');
+      const note = es.filter(e => e !== off && e.kind !== 'off' && e.kind !== 'exam')
+        .map(e => e.label || (e.kind === 'half' ? '½ Day' : '')).filter(Boolean).join(' · ');
+      const named = off ? off.label || (off.kind === 'exam' ? 'Exams' : 'No school') : '';
+      const why = named || (iso < first || iso > cal.last ? 'Not in the Build Calendar' : '');
+      if (iso < first && !off) gap++;
+      if (off && off.kind === 'off') shut++;
       const rot = why ? [] : rotation(cycle);
       days.push({d, iso, cycle: why ? null : cycle, off: why, note,
         blocks: rot.concat(rot.length ? [rot[4]] : []).map((per, bi) => ({
@@ -545,7 +551,7 @@ function referenceWeeks(ref, problems) {
     }
     /* A week the calendar closes altogether - a vacation - is left out, as
        data.js leaves out the week after Christmas. */
-    if (days.every(x => x.off && x.off !== 'Not in the Build Calendar')) continue;
+    if (shut === 5) continue;
     const fri = isoAdd(mon, 4), a = dateOf(mon), z = dateOf(fri);
     weeks.push({label: MONTHS[a.getMonth()] + ' ' + a.getDate() + ' – ' + MONTHS[z.getMonth()] + ' ' +
                        z.getDate() + ', ' + z.getFullYear(), mon, days});
