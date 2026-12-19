@@ -244,6 +244,34 @@ const CASES = [
     test: 'test-docnames.js'
   },
   {
+    what: 'role and tag are read as one list',
+    file: 'apps-script/Sync.gs',
+    from: "var words = String(f.role + ' ' + f.tag)",
+    to:   "var words = String(f.role)",
+    test: 'test-docnames.js'
+  },
+  {
+    what: 'ckey is a key',
+    file: 'apps-script/Sync.gs',
+    from: "ckey: 3, key: 3,",
+    to:   "ckey: 2, key: 3,",
+    test: 'test-docnames.js'
+  },
+  {
+    what: 'labels sort by group',
+    file: 'apps-script/Sync.gs',
+    from: "return rank(a) - rank(b) || (a < b",
+    to:   "return 0 || (a < b",
+    test: 'test-docnames.js'
+  },
+  {
+    what: 'mod sits before the keys',
+    file: 'apps-script/Sync.gs',
+    from: ".concat(f.mod ? ['mod'] : [], words.filter(",
+    to:   ".concat([], words.filter(",
+    test: 'test-docnames.js'
+  },
+  {
     what: 'a missing docs column is an error, not an empty list',
     file: 'apps-script/Sync.gs',
     from: "if (missing.length) return {ok: false, error: 'the docs workbook has no '",

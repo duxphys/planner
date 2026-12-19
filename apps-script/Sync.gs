@@ -21,7 +21,7 @@
 /* Bumped whenever this file changes, and reported by ?check=1. Saving in the
    editor does not change what /exec serves — only deploying does — so there
    has to be a way to see which code is actually live. */
-var VERSION = 'v53 2026-12-06';
+var VERSION = 'v54 2026-12-19';
 
 var REC_TAB = '_Records';
 var MAX_ROWS = 20000;
@@ -1152,19 +1152,22 @@ function shorten(name, forms) {
   return name;
 }
 
-/* The docs app's genName() rule, without the file type: tags in the order
-   given, (mod), then roles with key and grades last. Docs.gs owns the rule;
-   change this copy in the same change. claude/docs-test/test-planner-names.js
-   runs both on one table. */
+/* The docs app's genName() rule, without the file type. Role and tag are read
+   as one list of labels (docs-64): which column a word sits in decides
+   nothing. Its group decides its place: source, who it is for, kind, then
+   (mod), then the keys and grades. Within a group, alphabetical. Docs.gs owns
+   the rule and the table; change this copy in the same change. The docs
+   repo's test/cross-planner-names.js runs both on one table. */
 function docName(f) {
-  var words = function (v) {
-    return String(v == null ? '' : v).toLowerCase().split(/[\s,]+/)
-      .filter(function (w, i, a) { return w && a.indexOf(w) === i; });
-  };
-  var last = {key: 1, grades: 1}, roles = words(f.role), tail = words(f.tag);
-  if (f.mod) tail.push('mod');
-  tail = tail.concat(roles.filter(function (w) { return !last[w]; }),
-                     roles.filter(function (w) { return last[w]; }));
+  var G = {amta: 0, bop: 0, condev: 0, pclass: 0, 's&p': 0,
+           co: 1, hon: 1, me: 1, mi: 1, sp: 1,
+           ckey: 3, key: 3, keystd: 3, scoreguide: 3, grades: 4};
+  var rank = function (w) { return w in G ? G[w] : /^p[1-7]$/.test(w) ? 1 : 2; };
+  var words = String(f.role + ' ' + f.tag).toLowerCase().split(/[\s,]+/)
+    .filter(function (w, i, a) { return w && a.indexOf(w) === i; })
+    .sort(function (a, b) { return rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0); });
+  var tail = words.filter(function (w) { return rank(w) < 3; })
+    .concat(f.mod ? ['mod'] : [], words.filter(function (w) { return rank(w) >= 3; }));
   return f.head + ' - ' + f.name + (f.ver ? ' v.' + f.ver : '') +
          (tail.length ? ' (' + tail.join(') (') + ')' : '');
 }
