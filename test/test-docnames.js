@@ -49,9 +49,25 @@ console.log('my label is the file name, no type:',
   !!F[ID.acc] && F[ID.acc].f === '01.C.5 - UAPM: Quantitative Acceleration Problems v.26.1 (amta)');
 console.log('students\' is number and name      :',
   !!F[ID.acc] && F[ID.acc].s === '01.C.5 - UAPM: Quantitative Acceleration Problems');
-console.log('a part, tags, mod, key last       :',
-  !!F[ID.spr] && F[ID.spr].f === '04.A.1.2 - Springs v.26.2 (sp) (mod) (template) (key)' && F[ID.spr].s === '04.A.1.2 - Springs');
+console.log('a part, labels, mod, key last     :',
+  !!F[ID.spr] && F[ID.spr].f === '04.A.1.2 - Springs v.26.2 (sp) (template) (mod) (key)' && F[ID.spr].s === '04.A.1.2 - Springs');
 console.log('an id stored as a link is found   :', !!F[ID.spr]);
+/* docs-64: role and tag are one list of labels. Rows from the docs workbook as
+   it was on 19 Dec: the same word was a role in one course and a tag in the
+   other, and ckey, keystd and scoreguide are keys. */
+{
+  const name = new Function(grab('docName') + '; return docName;')();
+  const n = (role, tag, mod) => name({head: '3B.7', name: 'Practice', ver: '27.1', role, tag, mod: !!mod});
+  console.log('a word names the same in either column:', n('amta', '') === n('', 'amta') && n('ckey', 'mi') === n('', 'ckey mi'));
+  console.log('ckey goes last, as a key          :', n('', 'ckey me') === '3B.7 - Practice v.27.1 (me) (ckey)' &&
+    n('template', 'ckey', 1) === '3B.7 - Practice v.27.1 (template) (mod) (ckey)');
+  console.log('keystd and scoreguide are keys    :', n('keystd amta', '') === '3B.7 - Practice v.27.1 (amta) (keystd)' &&
+    n('scoreguide', '', 1) === '3B.7 - Practice v.27.1 (mod) (scoreguide)');
+  console.log('source, who for, kind, mod, keys  :', n('grades key template p2', 'mi pclass', 1) ===
+    '3B.7 - Practice v.27.1 (pclass) (mi) (p2) (template) (mod) (key) (grades)', n('grades key template p2', 'mi pclass', 1));
+  console.log('a word it does not know is a kind :', n('worksheet', 'sp') === '3B.7 - Practice v.27.1 (sp) (worksheet)');
+  console.log('spelling and order do not matter  :', n('S&P, Key', '') === '3B.7 - Practice v.27.1 (s&p) (key)');
+}
 console.log('the mod text never leaves         :', !JSON.stringify(r).includes('larger print'));
 console.log('last year\'s file is left alone    :', !F[ID.old]);
 /* 13 Oct: a 27.1 copy made ahead for next year made 27 "this year" and every
