@@ -51,7 +51,7 @@ function world(opt) {
       tries.n++;
       if (opt.driveFails) throw new Error('Drive is having a moment');
       const f = {name: n, body, made: clock, trashed: false, folder: name,
-                 getName: () => n, getDateCreated: () => new Date(f.made),
+                 getId: () => f, getName: () => n, getDateCreated: () => new Date(f.made),
                  setTrashed(t) { f.trashed = t; }};
       files.push(f);
       return f;
@@ -139,8 +139,11 @@ console.log('--- a copy of the records reaches Drive ---');
 console.log('');
 console.log('--- a backup that fails never costs a save ---');
 {
-  const w = world({driveFails: true});
+  const w = world({driveFails: true}), good = {name: 'Planner records 2026-10-07.json', folder: 'Planner backups', trashed: false,
+    getId: () => good, getName: () => good.name, setTrashed(t) { good.trashed = t; }};
+  w.ctx.DriveApp.createFolder('Planner backups'); w.files.push(good);
   const r = w.push(many(1, 2));
+  console.log('the day\'s earlier copy is kept:', w.tries.n === 1 && !good.trashed);
   console.log('the save still succeeds       :', r.ok === true && (r.saved || []).length === 2);
   console.log('and the records are stored    :', w.sheet.rows.length === 3);
   const why = w.props.BACKUP_ERROR || '';

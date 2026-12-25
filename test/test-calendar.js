@@ -22,6 +22,9 @@ const probe = `
 loadPrefs(); wireToolbar(); wireEditor(); render();
 loadSync(); cfg.url='https://fake/exec'; cfg.token='good';
 (async () => {
+  await sendCalendar();
+  console.log('held until Courses and Build Calendar are read:', sentCal === 0);
+  refApplied = 'read';
   const n = await sendCalendar();
   console.log('weeks sent          :', n);
   console.log('courses described   :', Object.keys(lastPayload.courses).map(p => lastPayload.courses[p].tag).join(' '));

@@ -21,7 +21,7 @@
 /* Bumped whenever this file changes, and reported by ?check=1. Saving in the
    editor does not change what /exec serves — only deploying does — so there
    has to be a way to see which code is actually live. */
-var VERSION = 'v54 2026-12-19';
+var VERSION = 'v55 2026-12-25';
 
 var REC_TAB = '_Records';
 var MAX_ROWS = 20000;
@@ -1320,10 +1320,11 @@ function backup() {
     var dir = it.hasNext() ? it.next() : DriveApp.createFolder(BACKUP_DIR);
     var name = 'Planner records ' +
       Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') + '.json';
+    // written first, so a failure here leaves the day's earlier copy where it was
+    var made = dir.createFile(name, JSON.stringify({version: VERSION, made: nowIso(), records: records}),
+                              'application/json');
     var same = dir.getFilesByName(name);             // one file a day, the latest
-    while (same.hasNext()) same.next().setTrashed(true);
-    dir.createFile(name, JSON.stringify({version: VERSION, made: nowIso(), records: records}),
-                   'application/json');
+    while (same.hasNext()) { var old = same.next(); if (old.getId() !== made.getId()) old.setTrashed(true); }
 
     var kept = [], f = dir.getFiles();
     while (f.hasNext()) { var x = f.next(); kept.push({f: x, t: x.getDateCreated().getTime()}); }

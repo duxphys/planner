@@ -526,9 +526,44 @@ const CASES = [
   {
     what: "new days pull their records in full",
     file: "sync.js",
-    from: "if (applyReference(refCache)) lastPull = '';",
-    to:   "applyReference(refCache);",
+    from: "if (used) lastPull = '';",
+    to:   "",
     test: "test-reference.js"
+  },
+  {
+    what: "a copy with a problem never replaces the good one",
+    file: "sync.js",
+    from: "if (used === null) return;",
+    to:   "",
+    test: "test-reference.js"
+  },
+  {
+    what: "no calendar is sent without its later weeks",
+    file: "sync.js",
+    from: "if (!refApplied) return 0;",
+    to:   "",
+    test: "test-reference.js"
+  },
+  {
+    what: "a push does not move the pull past others' saves",
+    file: "sync.js",
+    from: "    // lastPull stays: another machine",
+    to:   "    lastPull = data.now;    // lastPull stays: another machine",
+    test: "test-crossmachine.js"
+  },
+  {
+    what: "a pull goes by the records, not the clock",
+    file: "sync.js",
+    from: "if (rec.updatedAt > lastPull) lastPull = rec.updatedAt;",
+    to:   "lastPull = data.now;",
+    test: "test-crossmachine.js"
+  },
+  {
+    what: "the new backup is written before the old one goes",
+    file: "apps-script/Sync.gs",
+    from: "    // written first, so a failure here leaves",
+    to:   "    for (var z = dir.getFilesByName(name); z.hasNext();) z.next().setTrashed(true); //",
+    test: "test-records.js"
   },
   {
     what: "the reference is read before records",
