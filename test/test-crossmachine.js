@@ -98,6 +98,36 @@ console.log('no matching cell on screen:', findRecord(GHOST) === null);
 console.log('still held, not dropped   :', !!queue[GHOST] && /semester two plan/.test(textOf(queue[GHOST])));
 
 console.log('');
+console.log('--- what another machine saves is never skipped ---');
+{
+  /* Audit, 24 Dec. A server that keeps records by time, as Sync.gs does. */
+  reset(); lastPull = '';
+  const recs = {}; let n = 10, late = null;
+  const T = () => 'T' + (++n), put = (k, t) => { recs[k] = {at: T(), lines: [line(t)]}; };
+  global.fetch = async (u, o) => {
+    const r = JSON.parse(o.body), json = d => ({json: async () => Object.assign({ok: true, now: T()}, d)});
+    if (r.action === 'push') { r.records.forEach(x => put(x.key, textOf(x.lines)));
+      return json({saved: r.records.map(x => ({key: x.key, updatedAt: recs[x.key].at})), conflicts: []}); }
+    const stamp = late && T();                         // stamped, but not written until this pull has read
+    const out = Object.keys(recs).filter(k => recs[k].at > r.since).map(k => ({key: k, updatedAt: recs[k].at, lines: recs[k].lines}));
+    if (late) { recs[late] = {at: stamp, lines: [line('landed late')]}; late = null; }
+    return json({records: out});
+  };
+  const on = k => { const at = findRecord(k); return textOf(WEEKS[at.w].days[at.d].blocks[at.bi][at.f]); };
+  put('2026-09-08|P1|cw', 'already there'); await pullNow();
+  put('2026-09-10|P1|cw', 'from the school Mac');
+  queue[KEY] = [line('typed here')]; await flush(); await pullNow();
+  console.log('one saved before my push  :', on('2026-09-10|P1|cw') === 'from the school Mac', JSON.stringify(on('2026-09-10|P1|cw')));
+  late = '2026-09-10|P1|cw'; await pullNow(); await pullNow();
+  console.log('one landing during a read :', on('2026-09-10|P1|cw') === 'landed late');
+  put(KEY, 'theirs now'); queue = {}; await pullNow();
+  let since = null; const was = global.fetch;
+  global.fetch = async (u, o) => { since = JSON.parse(o.body).since; return was(u, o); };
+  await pullNow();
+  console.log('and not all of it each time:', since === recs[KEY].at);
+}
+
+console.log('');
 console.log('--- a pull never overwrites an edit I have not sent ---');
 reset();
 render();

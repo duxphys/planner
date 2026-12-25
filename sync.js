@@ -243,7 +243,10 @@ async function pullNow() {
   }
   if (missed) console.warn('sync: ' + missed + ' record(s) had no matching cell');
   if (held) console.warn('sync: ' + held + ' record(s) left alone — open for editing');
-  lastPull = data.now;
+  /* Up to the newest record received, not to the server's clock: a save that
+     lands while this was being read carries an earlier time, and would never
+     be asked for again. */
+  for (const rec of data.records || []) if (rec.updatedAt > lastPull) lastPull = rec.updatedAt;
   saveSync();
   if (applied) render();
   return applied;
@@ -307,7 +310,7 @@ async function flush() {
       }
       if (onConflict(c)) flushAgain = true;
     }
-    lastPull = data.now;
+    // lastPull stays: another machine may have saved since, and only a pull hears of it
     saveSync();
     setNote(Object.keys(queue).length ? Object.keys(queue).length + ' pending' : 'Saved');
   } catch (err) {
@@ -446,6 +449,10 @@ const stamp = o => {                       // cheap change detector
 };
 
 async function sendCalendar() {
+  /* Only once Courses and Build Calendar are in it. Without them it stops at
+     data.js's last week, and the next publish takes the later weeks off the
+     student pages. */
+  if (!refApplied) return 0;
   const payload = calendarPayload();
   const mark = stamp(payload);
   if (cfg.calStamp === mark) return 0;
@@ -563,10 +570,10 @@ function referenceWeeks(ref, problems) {
 function applyReference(ref) {
   const mark = stamp(ref);
   if (mark === refApplied) { refNote = refAppliedNote; return false; }
-  if (typeof editingKey === 'function' && editingKey()) return false;    // never under an open cell
   const problems = (ref.problems || []).slice();
   const built = problems.length ? null : referenceWeeks(ref, problems);
-  if (problems.length) { refNote = 'Courses / Build Calendar not used — ' + problems.join('; '); return false; }
+  if (problems.length) { refNote = 'Courses / Build Calendar not used — ' + problems.join('; '); return null; }
+  if (typeof editingKey === 'function' && editingKey()) return false;    // never under an open cell
   WEEKS.length = BASE_WEEKS;
   /* data.js's own days: which periods meet stays data.js's; only a course's
      name, section and colours come from the tab, where it has a row. */
@@ -588,9 +595,12 @@ function applyReference(ref) {
 
 async function pullReference() {
   const d = await call('reference', {});
-  refCache = {courses: d.courses || [], calendar: d.calendar || null, problems: d.problems || []};
+  const ref = {courses: d.courses || [], calendar: d.calendar || null, problems: d.problems || []};
+  const used = applyReference(ref);
+  if (used === null) return;                       // a problem in it: keep the last good copy
+  refCache = ref;
   saveSync();
-  if (applyReference(refCache)) lastPull = '';     // new days: their records come with a full pull
+  if (used) lastPull = '';                         // new days: their records come with a full pull
 }
 
 /* ---------- the docs app's names, read-only (Shared-Contracts §9.4) ---------- */

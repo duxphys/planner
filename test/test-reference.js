@@ -190,7 +190,31 @@ console.log('--- read from the endpoint, kept, and shown offline ---');
         [{key: '2027-01-26|P1|cw', updatedAt: 'T1', lines: [{bullet: false, private: false, spans: [{t: 'Torque lab', url: null, rel: false, priv: false}]}]}]})};
       return {json: async () => ({ok: true, now: 'T1', saved: [], conflicts: [], weeks: 0, byTag: {}, files: {}})}; };`);
   B.run('lastPull = "T0"');                           // as on a later sync, not the first
-  return B.run('startSync()').then(() => {
+  /* Audit, 24 Dec: a typo in a tab was refused, but took the place of the last
+     good copy. The next load had no semester 2 and sent the server a calendar
+     without it, and the next publish took it off the student pages. */
+  let sent = [], ref = Object.assign({}, S2, {problems: ['Build Calendar row 13: "2/30/27" is not a date']});
+  const online = P => { P.run("cfg.url = 'https://x/exec'; cfg.token = 't'"); P.fetch = async (u, o) => { const r = JSON.parse(o.body);
+    if (r.action === 'calendar') sent.push(r.weeks.length);
+    return {json: async () => Object.assign({ok: true, now: 'T1', records: [], saved: [], conflicts: [], weeks: 0, byTag: {}, files: {}},
+      r.action === 'reference' ? ref : {})}; }; return P; };
+  const typo = async () => {
+    console.log('');
+    console.log('--- a typo in the tab, over two loads ---');
+    const has = P => P.run('DAYS.some(x => x.d.iso === "2027-01-26")');
+    for (const load of ['first', 'second']) {
+      const P = online(app()); P.run('loadSync(); if (refCache) applyReference(refCache)'); await P.run('startSync()');
+      console.log(('semester 2 is still there, ' + load + ' load').padEnd(35) + ':', has(P) && /not used/.test(P.run('refNote')));
+    }
+    console.log('no short calendar is sent          :', sent.every(n => n > 19), JSON.stringify(sent));
+    const keep = Object.assign({}, disk); Object.keys(disk).forEach(k => delete disk[k]); sent = [];
+    const N = online(app()); await N.run('startSync()');
+    console.log('nor by a machine that never had one:', !has(N) && sent.length === 0);
+    ref = S2; await N.run('startSync()');
+    console.log('put right, it is used and sent     :', has(N) && sent.length === 1 && sent[0] > 19);
+    Object.keys(disk).forEach(k => delete disk[k]); Object.assign(disk, keep);
+  };
+  return B.run('startSync()').then(typo).then(() => {
     const cw = B.run('JSON.stringify((DAYS.map(x => x.d).find(d => d.iso === "2027-01-26").blocks.find(b => b.period === 1) || {}).cw)');
     console.log('new days fetch their records in full:', /Torque lab/.test(cw || ''));
     const C2 = app();
@@ -201,7 +225,7 @@ console.log('--- read from the endpoint, kept, and shown offline ---');
     console.log('--- a copy that cannot be used is not used ---');
     const D = app(), n = D.run('WEEKS.length');
     const broken = Object.assign({}, S2, {problems: ['Courses row 6: Fill and Text are colours like C4DBEF']});
-    console.log('nothing changes                    :', D.run('applyReference(' + JSON.stringify(broken) + ')') === false && D.run('WEEKS.length') === n);
+    console.log('nothing changes                    :', D.run('applyReference(' + JSON.stringify(broken) + ')') === null && D.run('WEEKS.length') === n);
     D.run('render()');
     console.log('and the page says why              :', /not used — Courses row 6/.test(D.document.getElementById('hint').textContent));
     const early = Object.assign({}, S2, {calendar: Object.assign({}, S2.calendar, {first: '2027-01-11'})});
