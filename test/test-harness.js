@@ -211,14 +211,56 @@ const CASES = [
   {
     what: 'the planner shows the docs app\'s names',
     file: 'render.js',
-    from: 'if (d && /^[0-9A-Za-z]+(?:\\.[0-9A-Za-z]+)+ - /.test(String(t))) return forStudents ? d.s : d.f;',
+    from: 'if (d && d.f && /^[0-9A-Za-z]+(?:\\.[0-9A-Za-z]+)+ - /.test(String(t))) return forStudents ? d.s : d.f;',
     to:   'void 0;',
     test: 'test-docnames.js'
   },
   {
+    what: 'a keystd or scoreslip link is never published',
+    file: 'apps-script/Sync.gs',
+    from: "if (sp.url && neverShown(sp.t, sp.url, names)) sp =",
+    to:   "if (false) sp =",
+    test: 'test-nevershown.js'
+  },
+  {
+    what: 'the docs list says which files are only for me',
+    file: 'apps-script/Sync.gs',
+    from: "if (never) files[fid].never = 1;",
+    to:   "void 0;",
+    test: 'test-nevershown.js'
+  },
+  {
+    what: 'an earlier year’s are held back too',
+    file: 'apps-script/Sync.gs',
+    from: "if (fid && never) files[fid] = {never: 1};",
+    to:   "void 0;",
+    test: 'test-nevershown.js'
+  },
+  {
+    what: 'the preview holds them back',
+    file: 'render.js',
+    from: "if (never && student) { inner += t; continue; }",
+    to:   "void 0;",
+    test: 'test-nevershown.js'
+  },
+  {
+    what: 'releasing one is refused',
+    file: 'editor.js',
+    from: "if (!on && neverShown(",
+    to:   "if (false && neverShown(",
+    test: 'test-nevershown.js'
+  },
+  {
+    what: 'the name alone is enough',
+    file: 'apps-script/Sync.gs',
+    from: "return !!(d && d.never) || /^",
+    to:   "return !!(d && d.never) || /^NO",
+    test: 'test-nevershown.js'
+  },
+  {
     what: 'a label typed over by hand is kept',
     file: 'apps-script/Sync.gs',
-    from: 'if (d && /^[0-9A-Za-z]+(?:\\.[0-9A-Za-z]+)+ - /.test(String(t)))',
+    from: 'if (d && d.f && /^[0-9A-Za-z]+(?:\\.[0-9A-Za-z]+)+ - /.test(String(t)))',
     to:   'if (d)',
     test: 'test-docnames.js'
   },

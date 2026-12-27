@@ -1070,6 +1070,10 @@ function wireLinkMenu() {
     if (act === 'rel') {
       endBurst(); mark(editing);
       const on = popFor.dataset.r === '1';
+      if (!on && neverShown(popFor.textContent, popFor.dataset.u, docsByFile)) {
+        flashPop('Never shown to students');
+        return;
+      }
       const fresh = replaceAnchor(popFor,
         anchorHTML(popFor.dataset.u, !on, popFor.textContent, true));
       if (fresh) showPop(fresh); else hidePop();

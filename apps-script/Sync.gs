@@ -21,7 +21,7 @@
 /* Bumped whenever this file changes, and reported by ?check=1. Saving in the
    editor does not change what /exec serves — only deploying does — so there
    has to be a way to see which code is actually live. */
-var VERSION = 'v55 2026-12-25';
+var VERSION = 'v56 2026-12-26';
 
 var REC_TAB = '_Records';
 var MAX_ROWS = 20000;
@@ -208,6 +208,7 @@ function redactLines(lines, names) {
       if (sp.priv) continue;                       // '(( ))' run
       if (!sp.t) continue;
       // a link's label: the docs app's name for students, else cut at the version
+      if (sp.url && neverShown(sp.t, sp.url, names)) sp = {t: shownLabel(sp.t, sp.url, names, true)};   // words only
       if (sp.url) sp = {t: shownLabel(sp.t, sp.url, names, true), url: sp.url, rel: sp.rel};
       // held: the words, marked so the page can show something is coming, and
       // no address anywhere — the flag says "a link exists", never which one
@@ -667,8 +668,19 @@ function linkLabel(t, forStudents) {
 function shownLabel(t, url, names, forStudents) {
   var m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]{20,})|[?&]id=([a-zA-Z0-9_-]{20,})/);
   var d = m && names ? names[m[1] || m[2]] : null;
-  if (d && /^[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+ - /.test(String(t))) return forStudents ? d.s : d.f;
+  if (d && d.f && /^[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+ - /.test(String(t))) return forStudents ? d.s : d.f;
   return linkLabel(t, forStudents);
+}
+
+/* A file only for me: one the docs app labels grades, keystd or scoreslip, of
+   any year. Its address never reaches a student, released or not. Known by its
+   Drive id, or by the label in a file's name still sitting in the link - which
+   holds when the docs workbook cannot be read. The same function is in
+   render.js and Sync.gs; test-nevershown.js holds the two to one table. */
+function neverShown(t, url, names) {
+  var m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]{20,})|[?&]id=([a-zA-Z0-9_-]{20,})/);
+  var d = m && names ? names[m[1] || m[2]] : null;
+  return !!(d && d.never) || /^[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+ - .*\((?:grades|keystd|scoreslip)\)/i.test(String(t));
 }
 
 function spanHtml(sp) {
@@ -1112,10 +1124,14 @@ function docNames() {
   for (i = 1; i < rows.length; i++) {
     var r = rows[i], fid = get(r, 'file id');
     if (/\//.test(fid)) fid = fileId(fid);
+    // for me only, in any year: an old link to one is held back too
+    var never = /(^|[\s,])(grades|keystd|scoreslip)(?=[\s,]|$)/i.test(get(r, 'role') + ' ' + get(r, 'tag'));
+    if (fid && never) files[fid] = {never: 1};
     if (!fid || yr(r) !== year || !get(r, 'num') || !get(r, 'name')) continue;
     var f = {head: get(r, 'num') + (get(r, 'part') ? '.' + get(r, 'part') : ''), name: shorten(get(r, 'name'), forms),
              ver: get(r, 'ver'), tag: get(r, 'tag'), role: get(r, 'role'), mod: !!get(r, 'mod')};
     files[fid] = {s: f.head + ' - ' + f.name, f: docName(f)};
+    if (never) files[fid].never = 1;
     n++;
   }
   return {ok: true, year: String(year), count: n, files: files, note: note};
@@ -1155,13 +1171,13 @@ function shorten(name, forms) {
 /* The docs app's genName() rule, without the file type. Role and tag are read
    as one list of labels (docs-64): which column a word sits in decides
    nothing. Its group decides its place: source, who it is for, kind, then
-   (mod), then the keys and grades. Within a group, alphabetical. Docs.gs owns
+   (mod), then the keys, then what is never shown. Within a group, alphabetical. Docs.gs owns
    the rule and the table; change this copy in the same change. The docs
    repo's test/cross-planner-names.js runs both on one table. */
 function docName(f) {
   var G = {amta: 0, bop: 0, condev: 0, pclass: 0, 's&p': 0,
            co: 1, hon: 1, me: 1, mi: 1, sp: 1,
-           ckey: 3, key: 3, keystd: 3, scoreguide: 3, grades: 4};
+           ckey: 3, key: 3, scoreguide: 3, grades: 4, keystd: 4, scoreslip: 4};
   var rank = function (w) { return w in G ? G[w] : /^p[1-7]$/.test(w) ? 1 : 2; };
   var words = String(f.role + ' ' + f.tag).toLowerCase().split(/[\s,]+/)
     .filter(function (w, i, a) { return w && a.indexOf(w) === i; })

@@ -179,7 +179,7 @@ T.done.then(() => {
     written = [];
     const cell = {t: CASES[0][0], url: CASES[0][1], rel: true, priv: false};
     const ctx = new Function('PropertiesService', 'SpreadsheetApp', 'LockService', 'CacheService', 'recs', 'day', 'sink',
-      ['fileId', 'linkLabel', 'shownLabel', 'redactLines', 'horizonISO', 'iso', 'parse', 'noteTextOf',
+      ['fileId', 'linkLabel', 'shownLabel', 'neverShown', 'redactLines', 'horizonISO', 'iso', 'parse', 'noteTextOf',
        'studentReason', 'publish', 'publishLocked'].map(grab).join('\n') + docsSection + `
       var PUB_TAB = '_Published';
       var getCalendar = () => ({courses: {1: {tag: 'P1'}}, weeks: [{label: 'this week', mon: day,
