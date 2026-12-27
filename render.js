@@ -198,8 +198,19 @@ function linkLabel(t, forStudents) {
 function shownLabel(t, url, names, forStudents) {
   var m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]{20,})|[?&]id=([a-zA-Z0-9_-]{20,})/);
   var d = m && names ? names[m[1] || m[2]] : null;
-  if (d && /^[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+ - /.test(String(t))) return forStudents ? d.s : d.f;
+  if (d && d.f && /^[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+ - /.test(String(t))) return forStudents ? d.s : d.f;
   return linkLabel(t, forStudents);
+}
+
+/* A file only for me: one the docs app labels grades, keystd or scoreslip, of
+   any year. Its address never reaches a student, released or not. Known by its
+   Drive id, or by the label in a file's name still sitting in the link - which
+   holds when the docs workbook cannot be read. The same function is in
+   render.js and Sync.gs; test-nevershown.js holds the two to one table. */
+function neverShown(t, url, names) {
+  var m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]{20,})|[?&]id=([a-zA-Z0-9_-]{20,})/);
+  var d = m && names ? names[m[1] || m[2]] : null;
+  return !!(d && d.never) || /^[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)+ - .*\((?:grades|keystd|scoreslip)\)/i.test(String(t));
 }
 
 
@@ -214,7 +225,10 @@ function lineHTML(l) {
     else if (!s.priv && inPriv) { inner += '</span>'; inPriv = false; }
     const t = esc(s.url ? shownLabel(s.t, s.url, docsByFile, student) : s.t) || '&nbsp;';
     if (!s.url) { inner += t; continue; }
-    if (s.rel) inner += `<a class="l" href="${s.url}" data-u="${s.url}" data-r="1">${t}</a>`;
+    const never = neverShown(s.t, s.url, docsByFile);
+    if (never && student) { inner += t; continue; }        // words only, as published
+    if (never) inner += `<a class="h" href="${s.url}" data-u="${s.url}" data-r="0" title="Never shown to students">${t}</a>`;
+    else if (s.rel) inner += `<a class="l" href="${s.url}" data-u="${s.url}" data-r="1">${t}</a>`;
     // preview only: a held link reads as plain text, with a faint rule so it can
     // still be found. The generated student page emits no marker at all.
     else if (student) inner += `<span class="pend">${t}</span>`;
